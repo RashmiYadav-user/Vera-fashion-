@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERA — Interactive Lookbook &amp; The Rail</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { stoneBg: '#EFECE7', ink: '#111111', muted: '#6E6A63', crimson: '#9F1239' },
+          fontFamily: { serif: ['"Cormorant Garamond"', 'Georgia', 'serif'], sans: ['"Inter"', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #EFECE7; color: #111111; font-family: 'Inter', sans-serif; }
+    .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .look-slot { transition: transform .7s cubic-bezier(.22,1,.36,1), opacity .6s ease, filter .6s ease; }
+    .look-center { transform: translateX(-50%) scale(1); left: 50%; z-index: 30; opacity: 1; }
+    .look-left { transform: translateX(-118%) scale(.74) translateY(28px); left: 50%; z-index: 10; opacity: .65; filter: blur(1.2px); cursor: pointer; }
+    .look-right { transform: translateX(18%) scale(.74) translateY(28px); left: 50%; z-index: 10; opacity: .65; filter: blur(1.2px); cursor: pointer; }
+    .look-left:hover, .look-right:hover { opacity: .95; filter: none; }
+    .rail-item { transform-origin: top center; transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .4s ease; }
+    .rail-item:hover { transform: translateY(-6px) rotate(1.8deg) scale(1.05); }
+    .rail-dimmed { opacity: .22; filter: blur(1px); transform: scale(.94); }
+    .rail-focused { opacity: 1; transform: scale(1.12) translateY(6px); z-index: 20; }
+    #bagStage { transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .35s ease; transform: translate(-50%, 135%); opacity: 0; }
+    #bagStage.bag-visible { transform: translate(-50%, 0%); opacity: 1; }
+    @keyframes bagCatch { 0%{transform:scale(1)} 40%{transform:scale(1.06,.94) translateY(6px)} 100%{transform:scale(1)} }
+    .bag-bounce { animation: bagCatch .45s ease; }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-stoneBg/90 backdrop-blur-md border-b border-ink/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between">
+      <a href="#lookbook" class="text-lg font-semibold tracking-[0.26em] uppercase">VERA</a>
+      <nav class="hidden sm:flex gap-8 text-[11px] tracking-[0.18em] uppercase text-muted">
+        <a href="#lookbook" class="hover:text-ink">Lookbook</a>
+        <a href="#rail" class="hover:text-ink">The Rail</a>
+      </nav>
+      <div class="flex items-center gap-3">
+        <button id="currBtn" type="button" class="text-[11px] tracking-[0.14em] uppercase text-muted border border-ink/15 px-2 py-1 rounded">INR ₹</button>
+        <button id="openBagBtn" type="button" class="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <span>BAG</span>
+          <span id="bagCount" class="min-w-[20px] h-5 px-1.5 rounded-full bg-ink text-stoneBg text-[10px] inline-flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 1: Depth Lookbook -->
+    <section id="lookbook" class="max-w-7xl mx-auto px-4 sm:px-8 py-8 lg:py-12 min-h-[calc(100vh-3.5rem)] flex items-center">
+      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-muted">FW26 // EDITORIAL LOOKBOOK</span>
+            <div class="flex gap-1.5">
+              <button id="prevBtn" type="button" class="w-8 h-8 rounded-full border border-ink/15 hover:bg-ink hover:text-stoneBg flex items-center justify-center"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>
+              <button id="nextBtn" type="button" class="w-8 h-8 rounded-full border border-ink/15 hover:bg-ink hover:text-stoneBg flex items-center justify-center"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <div id="stage" class="relative w-full h-[380px] sm:h-[460px] overflow-hidden select-none"></div>
+          <div id="dots" class="flex justify-center gap-2 mt-3"></div>
+        </div>
+
+        <div class="lg:col-span-6 lg:pl-4">
+          <div class="border-b border-ink/10 pb-3.5 mb-5 flex items-end justify-between">
+            <div>
+              <div class="text-[10px] font-semibold tracking-[0.24em] uppercase text-crimson">IN THIS LOOK</div>
+              <h1 id="lookTitle" class="font-editorial text-3xl sm:text-4xl font-medium mt-1"></h1>
+            </div>
+            <div id="lookIdx" class="text-[11px] tracking-[0.2em] uppercase text-muted"></div>
+          </div>
+          <div id="lookGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          <div class="mt-6 pt-4 border-t border-ink/10">
+            <button id="completeBtn" type="button" class="w-full py-3.5 px-6 bg-ink hover:bg-neutral-800 text-stoneBg text-[11px] font-semibold tracking-[0.22em] uppercase flex items-center justify-between">
+              <span>COMPLETE THE LOOK</span><span id="lookTotal"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: The Rail -->
+    <section id="rail" class="border-t border-ink/10 bg-[#EAE6DF] py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <div class="text-[10px] font-semibold tracking-[0.24em] uppercase text-muted">INTERACTIVE GARMENT RACK</div>
+            <h2 class="font-editorial text-5xl sm:text-6xl font-medium mt-1">The Rail</h2>
+          </div>
+          <div class="sm:text-right">
+            <div id="railTitle" class="font-editorial text-2xl sm:text-3xl">Tap any garment on the rail</div>
+            <div id="railSub" class="text-[11px] tracking-[0.16em] uppercase text-muted">Inspect &amp; drop straight into bag</div>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full bg-gradient-to-b from-neutral-500 via-neutral-300 to-neutral-600 shadow"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-[-4px]">
+          <div id="railWrap" class="lg:col-span-12">
+            <div id="railRow" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+          </div>
+          <div id="railPanel" class="hidden lg:col-span-5 bg-stoneBg border border-ink/10 p-6 mt-6">
+            <div class="flex items-start justify-between border-b border-ink/10 pb-3">
+              <div><div id="rdCat" class="text-[10px] font-semibold tracking-[0.2em] uppercase text-crimson"></div><h3 id="rdName" class="font-editorial text-3xl mt-1"></h3></div>
+              <button id="closeRailBtn" type="button" class="text-[10px] tracking-[0.16em] uppercase border border-ink/20 px-2.5 py-1">BACK</button>
+            </div>
+            <div id="rdPrice" class="text-xl font-medium mt-4"></div>
+            <p id="rdDesc" class="text-xs text-muted leading-relaxed mt-2"></p>
+            <div id="rdSizes" class="flex gap-2 mt-5"></div>
+            <button id="rdAddBtn" type="button" class="mt-5 w-full py-3.5 bg-ink hover:bg-crimson text-stoneBg text-[11px] font-semibold tracking-[0.22em] uppercase">ADD TO BAG</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rising VERA Shopping Bag -->
+  <div id="bagStage" class="fixed bottom-4 left-1/2 z-50 pointer-events-none">
+    <div id="bagBody" class="relative w-44 sm:w-52 h-48 sm:h-56">
+      <svg viewBox="0 0 220 240" class="w-full h-full drop-shadow-2xl">
+        <path d="M74 62 C74 16, 146 16, 146 62" fill="none" stroke="#181818" stroke-width="5" stroke-linecap="round"/>
+        <polygon points="24,62 196,62 184,78 36,78" fill="#D4CEC4"/>
+        <polygon points="24,62 196,62 204,228 16,228" fill="#FAF8F5" stroke="#DDD6CC" stroke-width="1.5"/>
+        <path d="M78 72 C78 24, 142 24, 142 72" fill="none" stroke="#111111" stroke-width="5.5" stroke-linecap="round"/>
+        <text x="110" y="156" text-anchor="middle" font-family="Inter,sans-serif" font-size="22" font-weight="600" letter-spacing="7" fill="#111111">VERA</text>
+        <text x="110" y="175" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" letter-spacing="3" fill="#78716C">ATELIER</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Bag Drawer -->
+  <div id="bagDrawer" class="fixed inset-0 z-50 hidden justify-end bg-ink/50">
+    <div class="w-full max-w-md bg-stoneBg h-full shadow-2xl flex flex-col border-l border-ink/10">
+      <div class="px-6 py-4 border-b border-ink/10 flex justify-between items-center">
+        <h3 class="font-editorial text-2xl">Shopping Bag</h3>
+        <button id="closeBagBtn" type="button" class="p-2 border border-ink/15 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="bagList" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+      <div class="p-6 border-t border-ink/10 bg-[#E7E3DC]">
+        <div class="flex justify-between text-sm mb-4"><span class="uppercase tracking-widest text-xs text-muted">Subtotal</span><span id="bagSub" class="font-semibold text-lg">₹0</span></div>
+        <button id="chkBtn" type="button" class="w-full py-3.5 bg-ink text-stoneBg text-[11px] font-semibold tracking-[0.2em] uppercase">PROCEED TO CHECKOUT</button>
+        <div id="chkMsg" class="hidden mt-3 text-xs text-center text-emerald-900 font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function garmentSVG(type, fill, accent) {
+        const hanger = `<path d="M90 12 C90 4, 102 4, 102 12 C102 18, 96 20, 96 26 M48 48 L96 26 L144 48" fill="none" stroke="#8C6D4F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        if (type === 'coat') return `<svg viewBox="0 0 192 240" class="w-full h-full">${hanger}<path d="M54 48 L138 48 L162 152 L140 156 L130 92 L134 222 L58 222 L62 92 L52 156 L30 152 Z" fill="${fill}" stroke="#00000018" stroke-width="2"/><path d="M76 48 L96 106 L116 48" fill="${accent}"/><circle cx="84" cy="126" r="3.5" fill="#2A2018"/><circle cx="108" cy="126" r="3.5" fill="#2A2018"/><circle cx="84" cy="152" r="3.5" fill="#2A2018"/><circle cx="108" cy="152" r="3.5" fill="#2A2018"/></svg>`;
+        if (type === 'dress') return `<svg viewBox="0 0 192 240" class="w-full h-full">${hanger}<path d="M68 48 L68 74 M124 48 L124 74" stroke="${fill}" stroke-width="3"/><path d="M64 74 Q96 96 128 74 L138 222 Q96 232 54 222 Z" fill="${fill}"/><path d="M72 82 Q96 108 120 82" fill="none" stroke="${accent}" stroke-width="2.5" opacity=".45"/></svg>`;
+        if (type === 'trouser') return `<svg viewBox="0 0 192 240" class="w-full h-full">${hanger}<rect x="58" y="46" width="76" height="14" rx="2" fill="${accent}"/><path d="M58 60 L134 60 L144 224 L104 224 L96 112 L88 224 L48 224 Z" fill="${fill}" stroke="#00000014" stroke-width="1.5"/><line x1="76" y1="60" x2="72" y2="220" stroke="#00000018" stroke-width="1.5"/><line x1="116" y1="60" x2="120" y2="220" stroke="#00000018" stroke-width="1.5"/></svg>`;
+        return `<svg viewBox="0 0 192 240" class="w-full h-full">${hanger}<path d="M52 48 L140 48 L166 158 L144 162 L132 96 L132 198 L60 198 L60 96 L48 162 L26 158 Z" fill="${fill}" stroke="#00000018" stroke-width="2"/><line x1="96" y1="54" x2="96" y2="196" stroke="#00000022" stroke-width="1.5"/><rect x="106" y="92" width="18" height="20" rx="2" fill="${accent}" opacity=".55"/></svg>`;
+      }
+
+      function lookCardSVG(title, c1, c2, c3) {
+        return `<svg viewBox="0 0 240 380" class="w-full h-full drop-shadow-xl">
+          <rect x="14" y="10" width="212" height="360" rx="18" fill="#FAF8F5" stroke="#11111118" stroke-width="1.5"/>
+          <circle cx="120" cy="64" r="22" fill="#D6C7B8"/>
+          <path d="M74 98 Q120 84 166 98 L178 216 L62 216 Z" fill="${c1}"/>
+          <path d="M98 96 L120 144 L142 96" fill="${c2}"/>
+          <path d="M74 214 L166 214 L172 332 L126 332 L120 250 L114 332 L68 332 Z" fill="${c3}"/>
+          <text x="120" y="356" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" letter-spacing="3" fill="#6E6A63">${title.toUpperCase()}</text>
+        </svg>`;
+      }
+
+      const PRODUCTS = {
+        whiteShirt: { id: 'whiteShirt', name: 'Alabaster Linen Shirt', cat: 'SHIRTING', inr: 7900, eur: 95, svg: garmentSVG('shirt', '#FAF8F5', '#E5E0D8'), desc: 'Breathable European flax linen shirt with relaxed architectural drape.' },
+        beigeTrousers: { id: 'beigeTrousers', name: 'Pleated Linen Trouser', cat: 'TAILORING', inr: 10500, eur: 125, svg: garmentSVG('trouser', '#D8CEBE', '#C5B8A5'), desc: 'High-waisted double-pleated wide-leg linen trousers.' },
+        camelCoat: { id: 'camelCoat', name: 'Camel Wool Overcoat', cat: 'OUTERWEAR', inr: 24500, eur: 290, svg: garmentSVG('coat', '#B38559', '#EFECE7'), desc: 'Double-faced virgin wool overcoat with sculpted lapels.' },
+        slipDress: { id: 'slipDress', name: 'Cibeles Silk Slip Dress', cat: 'EVENING', inr: 14900, eur: 175, svg: garmentSVG('dress', '#6D1827', '#F5D0D6'), desc: 'Bias-cut mulberry silk slip dress in deep burgundy.' },
+        oliveOvershirt: { id: 'oliveOvershirt', name: 'Olive Utility Overshirt', cat: 'LAYERING', inr: 9800, eur: 115, svg: garmentSVG('shirt', '#5F6648', '#484E36'), desc: 'Structured heavyweight linen overshirt with matte horn buttons.' }
+      };
+
+      const LOOKS = [
+        { title: 'Tailored Linen Silhouette', svg: lookCardSVG('Look 01', '#D6C7B2', '#FAF8F5', '#E4DDD2'), items: ['whiteShirt', 'beigeTrousers', 'slipDress'] },
+        { title: 'Autumn Camel Layering', svg: lookCardSVG('Look 02', '#B38559', '#F4EFE6', '#3A2E28'), items: ['camelCoat', 'whiteShirt', 'beigeTrousers'] },
+        { title: 'Structured Olive Utility', svg: lookCardSVG('Look 03', '#5F6648', '#FAF8F5', '#42454A'), items: ['oliveOvershirt', 'whiteShirt', 'beigeTrousers'] }
+      ];
+      const RAIL = ['camelCoat', 'oliveOvershirt', 'whiteShirt', 'slipDress', 'beigeTrousers'];
+
+      const st = { curr: 'INR', look: 0, sizes: { whiteShirt: 'M', beigeTrousers: 'M', camelCoat: 'M', slipDress: 'S', oliveOvershirt: 'L' }, railId: null, bag: [] };
+      const fmt = (p) => st.curr === 'INR' ? '₹' + p.inr.toLocaleString('en-IN') : '€' + p.eur;
+
+      let bagTimer = null;
+      function flyToBag(srcEl, prod) {
+        const stage = document.getElementById('bagStage'), body = document.getElementById('bagBody');
+        stage.classList.add('bag-visible'); clearTimeout(bagTimer);
+        if (srcEl) {
+          const r = srcEl.getBoundingClientRect();
+          const cl = document.createElement('div');
+          cl.innerHTML = prod.svg;
+          cl.style.cssText = `position:fixed;z-index:55;pointer-events:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transition:all .7s cubic-bezier(.22,1,.36,1)`;
+          document.body.appendChild(cl);
+          const tx = window.innerWidth / 2 - 46, ty = window.innerHeight - 170;
+          requestAnimationFrame(() => requestAnimationFrame(() => { cl.style.left = tx + 'px'; cl.style.top = ty + 'px'; cl.style.width = '92px'; cl.style.height = '115px'; cl.style.transform = 'scale(.8) rotate(-5deg)'; }));
+          setTimeout(() => { cl.style.transition = 'all .3s ease-in'; cl.style.top = (ty + 52) + 'px'; cl.style.opacity = '0'; body.classList.remove('bag-bounce'); void body.offsetWidth; body.classList.add('bag-bounce'); }, 560);
+          setTimeout(() => cl.remove(), 900);
+        }
+        bagTimer = setTimeout(() => stage.classList.remove('bag-visible'), 1550);
+      }
+
+      function addItem(pid, sz, el) {
+        const key = pid + '_' + sz, ex = st.bag.find((x) => x.key === key);
+        if (ex) ex.qty++; else st.bag.push({ key, id: pid, size: sz, qty: 1 });
+        document.getElementById('bagCount').textContent = st.bag.reduce((a, b) => a + b.qty, 0);
+        renderBag(); flyToBag(el, PRODUCTS[pid]);
+      }
+
+      function renderLookbook() {
+        const n = LOOKS.length, l = (st.look - 1 + n) % n, r = (st.look + 1) % n;
+        const stage = document.getElementById('stage');
+        stage.innerHTML = LOOKS.map((lk, i) => `<div data-lk="${i}" class="look-slot ${i === st.look ? 'look-center' : i === l ? 'look-left' : 'look-right'} absolute bottom-0 w-[210px] sm:w-[250px] h-[94%]">${lk.svg}</div>`).join('');
+        stage.querySelectorAll('[data-lk]').forEach((d) => d.onclick = () => { st.look = Number(d.dataset.lk); renderLookbook(); });
+        document.getElementById('dots').innerHTML = LOOKS.map((_, i) => `<button data-d="${i}" class="h-1.5 rounded-full ${i === st.look ? 'w-8 bg-ink' : 'w-2 bg-ink/25'}"></button>`).join('');
+        document.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { st.look = Number(b.dataset.d); renderLookbook(); });
+
+        const cur = LOOKS[st.look];
+        document.getElementById('lookTitle').textContent = cur.title;
+        document.getElementById('lookIdx').textContent = `LOOK 0${st.look + 1} / 0${n}`;
+        let tInr = 0, tEur = 0;
+        const grid = document.getElementById('lookGrid');
+        grid.innerHTML = cur.items.map((pid) => {
+          const p = PRODUCTS[pid], sz = st.sizes[pid] || 'M';
+          tInr += p.inr; tEur += p.eur;
+          return `<div class="bg-[#E8E4DD]/70 border border-ink/10 p-3.5 flex flex-col justify-between">
+            <div id="lk-img-${pid}" class="h-40 flex items-center justify-center mb-2">${p.svg}</div>
+            <div>
+              <div class="text-[11px] font-medium truncate">${p.name}</div>
+              <div class="text-xs text-muted">${fmt(p)}</div>
+              <div class="flex gap-1 mt-2">${['S', 'M', 'L'].map((s) => `<button data-ls="${pid}:${s}" class="flex-1 py-1 text-[10px] border ${sz === s ? 'bg-ink text-stoneBg border-ink' : 'border-ink/15 text-muted'}">${s}</button>`).join('')}</div>
+              <button data-la="${pid}" class="mt-2 w-full py-2 bg-ink hover:bg-crimson text-stoneBg text-[10px] font-semibold tracking-[0.2em] uppercase">ADD</button>
+            </div>
+          </div>`;
+        }).join('');
+        document.getElementById('lookTotal').textContent = st.curr === 'INR' ? '₹' + tInr.toLocaleString('en-IN') : '€' + tEur;
+        grid.querySelectorAll('[data-ls]').forEach((b) => b.onclick = () => { const [id, s] = b.dataset.ls.split(':'); st.sizes[id] = s; renderLookbook(); });
+        grid.querySelectorAll('[data-la]').forEach((b) => b.onclick = () => { const id = b.dataset.la; addItem(id, st.sizes[id], document.getElementById('lk-img-' + id)); b.textContent = 'ADDED ✓'; setTimeout(() => b.textContent = 'ADD', 900); });
+      }
+
+      function renderRail() {
+        const wrap = document.getElementById('railWrap'), panel = document.getElementById('railPanel');
+        wrap.className = st.railId ? 'lg:col-span-7' : 'lg:col-span-12';
+        panel.classList.toggle('hidden', !st.railId);
+        document.getElementById('railRow').innerHTML = RAIL.map((pid) => {
+          const p = PRODUCTS[pid], cls = st.railId ? (st.railId === pid ? 'rail-focused' : 'rail-dimmed') : '';
+          return `<button data-rid="${pid}" class="rail-item ${cls} flex flex-col items-center pt-1 pb-3">
+            <div id="rl-img-${pid}" class="h-48 sm:h-60 w-full">${p.svg}</div>
+            <div class="text-[11px] font-medium mt-1">${p.name}</div>
+            <div class="text-[11px] text-muted">${fmt(p)}</div>
+          </button>`;
+        }).join('');
+        document.querySelectorAll('[data-rid]'
